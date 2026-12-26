@@ -1,0 +1,11 @@
+Advanced banking:
+sign up, (system aproval account for sign up)
+login
+authentication , user or admin
+transfer system
+
+easiest:
+database
+term deposit
+transaction history
+    - add pagination later
