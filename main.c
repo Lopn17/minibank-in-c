@@ -58,11 +58,11 @@ int main() {
         }
     };
 
-
     // login data
     char accId[30] = "";
     char accPassword[30] = "";
 
+    // login logic
     do{
         if (rememberMe){
             currentAccountIndex = 0; // change this to i later
@@ -198,7 +198,14 @@ float depositFunction(float balance){
 
     while (true){
         printf("Enter deposit amount: $");
-        scanf("%f", &depositAmount);
+        if (scanf("%f", &depositAmount) != 1) // take the input, and if input !- 1
+        {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF);  // Clear invalid text ("STRING ETC")
+            printf("*Invalid input! Please enter a valid number.\n");
+            continue;
+        }
+        
         if (depositAmount <= 0){
             printf("*Deposit amount should more than 0\n");
         } else{
@@ -212,7 +219,16 @@ float withdrawFunction(float balance) {
     while (true)
     {
         printf("Enter withdraw amount: $");
-        scanf("%f", &withdrawAmount);
+
+        if (scanf("%f", &withdrawAmount) != 1) // take the input
+        {
+            int c;
+            while ((c = getchar()) != '\n' && c != EOF); // Clear invalid text ("STRING ETC")
+            printf("*Invalid input! Please enter a valid number.\n");
+            continue;   
+        }
+        
+        
         if (balance < withdrawAmount){
             printf("*Balance insufficient!\n");
         } else {
