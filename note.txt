@@ -1,6 +1,6 @@
 Advanced banking:
 sign up, (system aproval account for sign up)
-login
+login [X]
 authentication , user or admin
 transfer system
 
@@ -9,3 +9,7 @@ database
 term deposit
 transaction history
     - add pagination later
+
+refactor code
+    - make functions
+    - spread the code into diff files?

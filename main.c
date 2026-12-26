@@ -13,6 +13,9 @@ void clearScreen(void);
 void alertFunc(int alertID, float balanceDiff);
 void transactionHistory(int countHistory, char history[]);
 void searchAccount(char accountId[]);
+void clearInputBuffer(void);
+int getIntInput(const char *prompt);
+float getFloatInput(const char *prompt);
 
 typedef struct{
     char accountId[10];
@@ -99,7 +102,7 @@ int main() {
 
     } while (!isLogin);    
 
-    Account *user = &accounts[currentAccountIndex];
+    Account *user = &accounts[currentAccountIndex]; // user acount pointer
     
     while (true){
         clearScreen();
@@ -130,15 +133,7 @@ int main() {
             break;
         }
 
-        printf("Enter your choice: ");
-        
-        if (scanf("%d", &choice) != 1){
-            // Clear bad text input so scanf doesn't loop forever
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF);
-            invalidChoice = true;
-            continue;
-        }
+        choice = getIntInput("Enter your choice: ");
         
         switch (choice)
         {
@@ -179,8 +174,7 @@ int main() {
                     }
                 }
                 printf("\nPress Enter to return to menu...");
-                int c;
-                while ((c = getchar()) != '\n' && c != EOF); // Clear leftover '\n' from scanf            
+                clearInputBuffer(); // Clear leftover '\n' from scanf            
                 getchar(); // Wait for user to press Enter
             break;
 
@@ -197,15 +191,8 @@ float depositFunction(float balance){
     float depositAmount = 0.0f;
 
     while (true){
-        printf("Enter deposit amount: $");
-        if (scanf("%f", &depositAmount) != 1) // take the input, and if input !- 1
-        {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF);  // Clear invalid text ("STRING ETC")
-            printf("*Invalid input! Please enter a valid number.\n");
-            continue;
-        }
-        
+        depositAmount = getFloatInput("Enter deposit amount: $");     
+
         if (depositAmount <= 0){
             printf("*Deposit amount should more than 0\n");
         } else{
@@ -218,16 +205,7 @@ float withdrawFunction(float balance) {
     float withdrawAmount = 0.0f;
     while (true)
     {
-        printf("Enter withdraw amount: $");
-
-        if (scanf("%f", &withdrawAmount) != 1) // take the input
-        {
-            int c;
-            while ((c = getchar()) != '\n' && c != EOF); // Clear invalid text ("STRING ETC")
-            printf("*Invalid input! Please enter a valid number.\n");
-            continue;   
-        }
-        
+        withdrawAmount = getFloatInput("Enter withdraw amount: $");     
         
         if (balance < withdrawAmount){
             printf("*Balance insufficient!\n");
@@ -257,8 +235,7 @@ void transactionHistory(int countHistory, char history[]) {
         }
     }
     printf("\nPress Enter to return to menu...");
-    int c;
-    while ((c = getchar()) != '\n' && c != EOF); // Clear leftover '\n' from scanf            
+    clearInputBuffer(); // Clear leftover '\n' from scanf  
     getchar(); // Wait for user to press Enter
 }
 
@@ -266,3 +243,36 @@ void clearScreen(void) {
     printf("\033[2J\033[H");
     fflush(stdout);
 };
+
+void clearInputBuffer(void) {
+    int c; while ((c = getchar()) != '\n' && c != EOF);
+    // Clear leftover '\n' from scanf  
+    // Clear invalid text ("STRING ETC")
+}
+
+int getIntInput(const char *prompt) 
+{ // const char *prompt is a parameter that accepts a read-only text message (a string) to display to the user before reading their input.
+    int value;
+    while (true){
+        printf("%s", prompt); // Prints whatever message you passed in
+        if (scanf("%d", &value) == 1){
+            clearInputBuffer(); // Removes trailing '\n' (or extra chars like "12abc")
+            return value;
+        }
+        clearInputBuffer(); // Clears invalid text so scanf doesn't loop forever
+        printf("*Invalid input! Please enter a valid whole number.\n");
+    }
+}
+
+float getFloatInput(const char *prompt){
+    float value;
+    while (true){
+        printf("%s", prompt); // Prints whatever message you passed in
+        if (scanf("%f", &value) == 1){
+            clearInputBuffer(); // Removes trailing '\n' (or extra chars like "12abc")
+            return value;
+        }
+        clearInputBuffer(); // Clears invalid text so scanf doesn't loop forever
+        printf("*Invalid input! Please enter a valid whole number.\n");
+    }   
+}
