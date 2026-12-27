@@ -31,6 +31,7 @@ typedef struct{
 
 int loginUser(Account account[], int countAccounts, bool rememberMe);
 bool verifyPin(const Account *user);
+void addHistory(Account *user, const char *action, float amount);
 
 int main() {
 
@@ -112,11 +113,7 @@ int main() {
                     oldBalance = user->balance;
                     user->balance = depositFunction(user->balance);
                     balanceDiff = user->balance - oldBalance;
-                    if (user->countHistory < MAX_HISTORY) {
-                        // append into the transaction history array
-                        snprintf(user->history[user->countHistory], MAX_LEN, "Deposited $%.2f", balanceDiff);
-                        user->countHistory++;
-                    }
+                    addHistory(user, "Deposited $%.2f", balanceDiff);
                     alert = 1;
                 } else {
                     alert = 3; // Wrong PIN alert
@@ -130,10 +127,7 @@ int main() {
                 oldBalance = user->balance;
                 user->balance = withdrawFunction(user->balance);
                 balanceDiff = oldBalance - user->balance;
-                if (user->countHistory < MAX_HISTORY) {
-                    snprintf(user->history[user->countHistory], MAX_LEN, "Withdrawn $%.2f", balanceDiff);
-                    user->countHistory++;
-                }
+                addHistory(user, "Withdrawn $%.2f", balanceDiff); // add history
                 alert = 2;
             } else {
                 alert = 3;
@@ -316,4 +310,12 @@ bool verifyPin(const Account *user){
     
     // if false then return false and print wrong pin
     return false;
+}
+
+void addHistory(Account *user, const char *action, float amount) {
+    if (user->countHistory < MAX_HISTORY) {
+        // append into the transaction history array
+        snprintf(user->history[user->countHistory], MAX_LEN, action, amount);
+        user->countHistory++;
+    }
 }
