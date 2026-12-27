@@ -6,7 +6,6 @@
 #define MAX_HISTORY 300
 #define MAX_LEN 50
 
-// float depositFunction(float balance); // we dont need this anymore, just as legacy code
 float withdrawFunction(float balance);
 void greet(float balance);
 void clearScreen(void);
@@ -32,8 +31,8 @@ typedef struct{
 int loginUser(Account account[], int countAccounts, bool rememberMe);
 bool verifyPin(const Account *user);
 void addHistory(Account *user, const char *action, float amount);
-void handleDeposit(Account *user);
-void handleWithdraw(Account *user, int *alert, float *balanceDiff);
+void handleDeposit(Account *user, int *alert);
+void handleWithdraw(Account *user);
 
 int main() {
 
@@ -108,11 +107,14 @@ int main() {
             break;
 
             case 1: // deposit
-                handleDeposit(user);
+                oldBalance = user->balance;
+                handleDeposit(user, &alert);
+                balanceDiff = user->balance - oldBalance;
+                alert = 1;
             break;
             
             case 2: // Withdraw
-            handleWithdraw(user, &alert, &balanceDiff);
+                handleWithdraw(user);
             break;
     
             case 3: // transaction history
@@ -134,24 +136,8 @@ int main() {
             break;
         }
     } 
-
     return 0;
 }
-/*
-float depositFunction(float balance){
-    float depositAmount = 0.0f;
-    
-    while (true){
-        depositAmount = getFloatInput("Enter deposit amount: $");     
-        
-        if (depositAmount <= 0){
-            printf("*Deposit amount should more than 0\n");
-        } else{
-            return balance + depositAmount;
-        }
-    }
-};
-*/ // we dont need this anymore, all have been handled by handlDeposit
 
 float withdrawFunction(float balance) {
     float withdrawAmount = 0.0f;
@@ -173,11 +159,11 @@ void alertFunc(int alertID, float balanceDiff) {
         printf("*Successfully Deposit $%.2f!\n",balanceDiff);
     } else if (alertID == 2){
         printf("*Successfully Withdraw $%.2f!\n",balanceDiff);
-    } else if (alertID == 3)
-    {
+    } else if (alertID == 3){ // Wrong pin
         printf("*Wrong PIN! Transaction cancelled.\n");
+    } else if (alertID == 4){ // General Canceled transaction
+        printf("Transaction cancelled!\n");
     }
-    
 }
 
 void transactionHistory(int countHistory, char history[]) {
@@ -301,7 +287,7 @@ void addHistory(Account *user, const char *action, float amount) {
     }
 }
 
-void handleDeposit(Account *user) {
+void handleDeposit(Account *user, int *alert) {
     if (!verifyPin(user)) {
         printf("*Wrong PIN! Transaction cancelled.\n");
         pauseScreen();
@@ -314,6 +300,7 @@ void handleDeposit(Account *user) {
         if (amount < 0){
             printf("*Transaction cancelled.");
             pauseScreen();
+            *alert = 4;
             return;
         }
         
@@ -330,22 +317,27 @@ void handleDeposit(Account *user) {
     }
 }
 
-void handleWithdraw(Account *user, int *alert, float *balanceDiff) {
-
-    if (user->balance <= 0){
-        printf("*Insufficient balance! Transaction cant be done.\n");
+void handleWithdraw(Account *user) {
+    if (!verifyPin(user)){
+        printf("*Wrong PIN! Transaction cancelled.\n");
         pauseScreen();
         return;
-    } else {   
-        if (verifyPin(user)){
-            float oldBalance = user->balance;
-            user->balance = withdrawFunction(user->balance);
-            *balanceDiff = oldBalance - user->balance; // we need balance diff for alert function
-            addHistory(user, "Withdrawn $%.2f", *balanceDiff); // add history
-            *alert = 2;
-        } else {
-            *alert = 3;
-        }
     }
-    
+    printf("*Enter '-1' to cancel the transaction.\n");
+    while (true){
+        float amount = getFloatInput("Enter deposit amount: $");
+        if (amount < 0){
+            printf("*Transaction cancelled.");
+            return;
+        }
+        if (amount == 0){
+            printf("*Withdraw amount should be more than $0\n");
+            continue;
+        }
+        user->balance -= amount;
+        addHistory(user, "Withdrawn $%.2f", amount);
+        printf("Successfully Withdrawn $%.2f!\n", amount);
+        pauseScreen();
+        return;    
+    }
 }
