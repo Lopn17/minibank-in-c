@@ -162,7 +162,7 @@ void alertFunc(int alertID, float balanceDiff) {
 void clearScreen(void) {
     printf("\033[2J\033[H");
     fflush(stdout);
-};
+}
 
 void clearInputBuffer(void) {
     int c; while ((c = getchar()) != '\n' && c != EOF);
