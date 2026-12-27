@@ -16,6 +16,7 @@ void searchAccount(char accountId[]);
 void clearInputBuffer(void);
 int getIntInput(const char *prompt);
 float getFloatInput(const char *prompt);
+void pauseScreen();
 
 typedef struct{
     char accountId[10];
@@ -28,6 +29,9 @@ typedef struct{
     int countHistory;
 } Account;
 
+int loginUser(Account account[], int countAccounts, bool rememberMe);
+bool verifyPin(const Account *user);
+
 int main() {
 
     float oldBalance = 0.0f;
@@ -36,11 +40,9 @@ int main() {
     bool invalidChoice = false;
     int alert = 0;
     bool programOver = false;
-    bool isLogin = false;
-    bool hasError = false;
     bool rememberMe = false;
     int countAccounts = 2;
-    int currentAccountIndex = -1;
+    bool verifyUserPin = false;
 
     Account accounts[MAX_ACCOUNTS] = {
         {
@@ -61,48 +63,10 @@ int main() {
         }
     };
 
-    // login data
-    char accId[30] = "";
-    char accPassword[30] = "";
-
     // login logic
-    do{
-        if (rememberMe){
-            currentAccountIndex = 0; // change this to i later
-            break;
-        }
-        
-        clearScreen();
-        printf("Hello Welcome\n");
+    int currentAccountIndex = loginUser(accounts, countAccounts, rememberMe);
 
-        if (hasError){
-            printf("*Invalid ID or PIN! Please try again.\n");
-        }
-
-        printf("Account ID: ");
-        fgets(accId, sizeof(accId), stdin);
-        accId[strcspn(accId, "\n")] = '\0'; 
-    
-        printf("PIN: ");
-        fgets(accPassword, sizeof(accPassword), stdin);
-        accPassword[strcspn(accPassword, "\n")] = '\0';
-        
-        // Search through all accounts
-        for (int i = 0; i < countAccounts; i++){
-            if (strcmp(accId, accounts[i].accountId) == 0 && strcmp(accPassword, accounts[i].pin) == 0){
-                isLogin = true;
-                currentAccountIndex = i; // Save which user logged in
-                break;
-            }
-        }
-        
-        if (!isLogin){
-            hasError = true;
-        }
-
-    } while (!isLogin);    
-
-    Account *user = &accounts[currentAccountIndex]; // user acount pointer
+    Account *user = &accounts[currentAccountIndex]; // which user account logged in, 
     
     while (true){
         clearScreen();
@@ -129,7 +93,7 @@ int main() {
 
         // program over
         if (programOver){
-            printf("Thank you! Good Bye.");
+            printf("Thank you %s! Good Bye.", user->name);
             break;
         }
 
@@ -137,22 +101,32 @@ int main() {
         
         switch (choice)
         {
-            case 0:            
+            case 0: // exit     
                 programOver = true;
             break;
 
-            case 1:
-                oldBalance = user->balance;
-                user->balance = depositFunction(user->balance);
-                balanceDiff = user->balance - oldBalance;
-                if (user->countHistory < MAX_HISTORY) {
-                    snprintf(user->history[user->countHistory], MAX_LEN, "Deposited $%.2f", balanceDiff);
-                    user->countHistory++;
+            case 1: // deposit
+                verifyUserPin = verifyPin(user);
+                if (verifyUserPin) // if true then program works
+                {   
+                    oldBalance = user->balance;
+                    user->balance = depositFunction(user->balance);
+                    balanceDiff = user->balance - oldBalance;
+                    if (user->countHistory < MAX_HISTORY) {
+                        // append into the transaction history array
+                        snprintf(user->history[user->countHistory], MAX_LEN, "Deposited $%.2f", balanceDiff);
+                        user->countHistory++;
+                    }
+                    alert = 1;
+                } else {
+                    alert = 3; // Wrong PIN alert
                 }
-                alert = 1;
+                
             break;
             
-            case 2:            
+            case 2: // Withdraw
+            verifyUserPin = verifyPin(user);
+            if (verifyUserPin){
                 oldBalance = user->balance;
                 user->balance = withdrawFunction(user->balance);
                 balanceDiff = oldBalance - user->balance;
@@ -161,9 +135,13 @@ int main() {
                     user->countHistory++;
                 }
                 alert = 2;
+            } else {
+                alert = 3;
+            }
+            
             break;
     
-            case 3:
+            case 3: // transaction history
                 clearScreen();
                 printf("=== Transaction History ===\n");
                 if (user->countHistory == 0){
@@ -174,7 +152,6 @@ int main() {
                     }
                 }
                 printf("\nPress Enter to return to menu...");
-                clearInputBuffer(); // Clear leftover '\n' from scanf            
                 getchar(); // Wait for user to press Enter
             break;
 
@@ -221,7 +198,11 @@ void alertFunc(int alertID, float balanceDiff) {
         printf("*Successfully Deposit $%.2f!\n",balanceDiff);
     } else if (alertID == 2){
         printf("*Successfully Withdraw $%.2f!\n",balanceDiff);
+    } else if (alertID == 3)
+    {
+        printf("*Wrong PIN! Transaction cancelled.\n");
     }
+    
 }
 
 void transactionHistory(int countHistory, char history[]) {
@@ -235,8 +216,7 @@ void transactionHistory(int countHistory, char history[]) {
         }
     }
     printf("\nPress Enter to return to menu...");
-    clearInputBuffer(); // Clear leftover '\n' from scanf  
-    getchar(); // Wait for user to press Enter
+    pauseScreen(); // Wait for user to press Enter
 }
 
 void clearScreen(void) {
@@ -275,4 +255,65 @@ float getFloatInput(const char *prompt){
         clearInputBuffer(); // Clears invalid text so scanf doesn't loop forever
         printf("*Invalid input! Please enter a valid whole number.\n");
     }   
+}
+
+void pauseScreen() {
+    getchar(); // wait for user to press enter
+}
+
+int loginUser(Account accounts[], int countAccounts, bool rememberMe) {
+    bool hasError = false;
+    bool isLogin = false;
+
+    char accId[30] = "";
+    char accPin [30] = "";
+
+    do{
+        if (rememberMe){
+            return 0; // immediately logged in to account with index 0
+        }
+        
+        clearScreen();
+        printf("Hello Welcome\n");
+
+        if (hasError){
+            printf("*Invalid ID or PIN! Please try again.\n");
+        }
+
+        printf("Account ID: ");
+        fgets(accId, sizeof(accId), stdin);
+        accId[strcspn(accId, "\n")] = '\0'; 
+    
+        printf("PIN: ");
+        fgets(accPin, sizeof(accPin), stdin);
+        accPin[strcspn(accPin, "\n")] = '\0';
+        
+        // Search through all accounts
+        for (int i = 0; i < countAccounts; i++){
+            if (strcmp(accId, accounts[i].accountId) == 0 && strcmp(accPin, accounts[i].pin) == 0){
+                isLogin = true;
+                return i; // Save which user logged in
+            }
+        }
+        
+        if (!isLogin){
+            hasError = true;
+        }
+
+    } while (!isLogin);   
+}
+
+bool verifyPin(const Account *user){
+    char accPin[30] = "";
+
+    printf("Enter your PIN to confirm: ");
+    fgets(accPin, sizeof(accPin), stdin);
+    accPin[strcspn(accPin, "\n")] = '\0';
+    
+    // compare pin
+    // if true then return True
+    if (strcmp(accPin, user->pin) == 0) { return true;} 
+    
+    // if false then return false and print wrong pin
+    return false;
 }
