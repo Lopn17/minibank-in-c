@@ -6,7 +6,7 @@
 #define MAX_HISTORY 300
 #define MAX_LEN 50
 
-float depositFunction(float balance);
+// float depositFunction(float balance); // we dont need this anymore, just as legacy code
 float withdrawFunction(float balance);
 void greet(float balance);
 void clearScreen(void);
@@ -32,6 +32,8 @@ typedef struct{
 int loginUser(Account account[], int countAccounts, bool rememberMe);
 bool verifyPin(const Account *user);
 void addHistory(Account *user, const char *action, float amount);
+void handleDeposit(Account *user);
+void handleWithdraw(Account *user, int *alert, float *balanceDiff);
 
 int main() {
 
@@ -43,7 +45,6 @@ int main() {
     bool programOver = false;
     bool rememberMe = false;
     int countAccounts = 2;
-    bool verifyUserPin = false;
 
     Account accounts[MAX_ACCOUNTS] = {
         {
@@ -107,32 +108,11 @@ int main() {
             break;
 
             case 1: // deposit
-                verifyUserPin = verifyPin(user);
-                if (verifyUserPin) // if true then program works
-                {   
-                    oldBalance = user->balance;
-                    user->balance = depositFunction(user->balance);
-                    balanceDiff = user->balance - oldBalance;
-                    addHistory(user, "Deposited $%.2f", balanceDiff);
-                    alert = 1;
-                } else {
-                    alert = 3; // Wrong PIN alert
-                }
-                
+                handleDeposit(user);
             break;
             
             case 2: // Withdraw
-            verifyUserPin = verifyPin(user);
-            if (verifyUserPin){
-                oldBalance = user->balance;
-                user->balance = withdrawFunction(user->balance);
-                balanceDiff = oldBalance - user->balance;
-                addHistory(user, "Withdrawn $%.2f", balanceDiff); // add history
-                alert = 2;
-            } else {
-                alert = 3;
-            }
-            
+            handleWithdraw(user, &alert, &balanceDiff);
             break;
     
             case 3: // transaction history
@@ -157,13 +137,13 @@ int main() {
 
     return 0;
 }
-
+/*
 float depositFunction(float balance){
     float depositAmount = 0.0f;
-
+    
     while (true){
         depositAmount = getFloatInput("Enter deposit amount: $");     
-
+        
         if (depositAmount <= 0){
             printf("*Deposit amount should more than 0\n");
         } else{
@@ -171,6 +151,7 @@ float depositFunction(float balance){
         }
     }
 };
+*/ // we dont need this anymore, all have been handled by handlDeposit
 
 float withdrawFunction(float balance) {
     float withdrawAmount = 0.0f;
@@ -318,4 +299,53 @@ void addHistory(Account *user, const char *action, float amount) {
         snprintf(user->history[user->countHistory], MAX_LEN, action, amount);
         user->countHistory++;
     }
+}
+
+void handleDeposit(Account *user) {
+    if (!verifyPin(user)) {
+        printf("*Wrong PIN! Transaction cancelled.\n");
+        pauseScreen();
+        return;
+    }
+
+    printf("*Enter '-1' to cancel the transaction.\n");
+    while (true){
+        float amount = getFloatInput("Enter deposit amount: $");
+        if (amount < 0){
+            printf("*Transaction cancelled.");
+            pauseScreen();
+            return;
+        }
+        
+        if (amount == 0){  // <--- 'if', NOT 'while'!
+            printf("*Deposit amount should be more than $0\n");
+            continue;    // Now jumps back to the outer 'while (true)' and asks again
+        }
+        
+        user->balance += amount;
+        addHistory(user, "Deposited $%.2f", amount);
+        printf("*Successfully Deposited $%.2f!\n", amount); // alert replacement
+        pauseScreen();
+        return;
+    }
+}
+
+void handleWithdraw(Account *user, int *alert, float *balanceDiff) {
+
+    if (user->balance <= 0){
+        printf("*Insufficient balance! Transaction cant be done.\n");
+        pauseScreen();
+        return;
+    } else {   
+        if (verifyPin(user)){
+            float oldBalance = user->balance;
+            user->balance = withdrawFunction(user->balance);
+            *balanceDiff = oldBalance - user->balance; // we need balance diff for alert function
+            addHistory(user, "Withdrawn $%.2f", *balanceDiff); // add history
+            *alert = 2;
+        } else {
+            *alert = 3;
+        }
+    }
+    
 }
