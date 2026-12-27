@@ -7,7 +7,6 @@
 #define MAX_LEN 50
 
 float withdrawFunction(float balance);
-void greet(float balance);
 void clearScreen(void);
 void alertFunc(int alertID, float balanceDiff);
 void searchAccount(char accountId[]);
@@ -33,6 +32,11 @@ void addHistory(Account *user, const char *action, float amount);
 void handleDeposit(Account *user, int *alert);
 void handleWithdraw(Account *user, int *alert);
 void transactionHistory(const Account *user);
+void displayMenu(Account *user);
+void userMenu(Account *user);
+void adminMenu(Account *user);
+bool isAdmin(Account *user);
+bool isUser(Account *user);
 
 int main() {
 
@@ -57,9 +61,9 @@ int main() {
         {
             .accountId = "9001",
             .name = "admin",
-            .pin = "999999",
+            .pin = "654321",
             .role = "admin",
-            .balance = 5000.0f,
+            .balance = 0.0f,
             .isBlocked = false
         }
     };
@@ -69,15 +73,11 @@ int main() {
 
     Account *user = &accounts[currentAccountIndex]; // which user account logged in, 
     
-    while (true){
+    while (true){ // while true start
+
         clearScreen();
         /* code */
-        printf("*** Welcome to Minibank, %s! ***\n", user->name);
-        printf("Balance: $%.2f\n", user->balance);
-        printf("1. Deposit\n");
-        printf("2. Withdraw\n");
-        printf("3. View History\n");
-        printf("0. Exit\n");
+        displayMenu(user);
         
         // invalid choice
         if (invalidChoice){
@@ -100,35 +100,66 @@ int main() {
 
         choice = getIntInput("Enter your choice: ");
         
-        switch (choice)
-        {
-            case 0: // exit     
+        if (isUser(user)){ // user switch menu start
+            switch (choice) {
+                case 0: // Logout     
+                    programOver = true;
+                break;
+                
+                case 1: // deposit
+                    oldBalance = user->balance;
+                    handleDeposit(user, &alert);
+                    balanceDiff = user->balance - oldBalance;
+                    if (alert == 0){alert = 1;} // alert
+                break;
+                    
+                case 2: // Withdraw
+                    oldBalance = user->balance;
+                    handleWithdraw(user, &alert);
+                    balanceDiff = oldBalance - user->balance;
+                    if (alert == 0){alert = 2;} // alert
+                    break;
+                    
+                case 4: // transaction history
+                    transactionHistory(user);
+                break;
+
+                default:
+                invalidChoice = true;
+                break;
+            }
+        } // user switch menu end
+
+        if (isAdmin(user)){
+            switch (choice){
+            case 0:
                 programOver = true;
             break;
 
-            case 1: // deposit
-                oldBalance = user->balance;
-                handleDeposit(user, &alert);
-                balanceDiff = user->balance - oldBalance;
-                if (alert == 0){alert = 1;} // alert
-            break;
+            case 1:
+                printf("View All Accounts...\n");
+                pauseScreen();
+                break;
                 
-            case 2: // Withdraw
-                oldBalance = user->balance;
-                handleWithdraw(user, &alert);
-                balanceDiff = oldBalance - user->balance;
-                if (alert == 0){alert = 2;} // alert
-            break;
-    
-            case 3: // transaction history
-                transactionHistory(user);
+                case 2:
+                printf("Block Account...\n");
+                pauseScreen();
+                break;
+                
+                case 3:
+                printf("Unblock Account...\n");
+                pauseScreen();
             break;
 
+            
             default:
                 invalidChoice = true;
             break;
+            }
         }
-    } 
+        
+
+    } // while true end
     return 0;
 }
 
@@ -337,4 +368,50 @@ void transactionHistory(const Account *user) {
     }
     printf("\nPress Enter to return to menu...");
     pauseScreen(); // Wait for user to press Enter
+}
+
+void displayMenu(Account *user) {
+    if (isUser(user)){
+        userMenu(user);
+    } else if (isAdmin(user)){
+        adminMenu(user);
+    } else {
+        printf("\nError!\n");
+        return;
+    }
+}
+
+void userMenu(Account *user) {
+    printf("*** Welcome to Minibank, %s! ***\n", user->name);
+    printf("Balance: $%.2f\n", user->balance);
+    printf("1. Deposit\n");
+    printf("2. Withdraw\n");
+    printf("3. Transfer [Unavailable]\n");
+    printf("4. View History\n");
+    printf("5. Change PIN [Unavailable]\n");
+    printf("0. Logout\n");
+}
+
+void adminMenu(Account *user) {
+    printf("### Minibank Admin Panel, Hello %s! ###\n", user->name);
+    printf("1. View All Accounts\n");
+    printf("2. Block Account\n");
+    printf("3. Unblock Account\n");
+    printf("0. Logout\n");
+}
+
+bool isAdmin(Account *user) {
+    if (strcmp("admin", user->role) == 0){
+        return true;
+    } else {
+        return false;
+    }
+}
+
+bool isUser(Account *user) {
+    if (strcmp("user", user->role) == 0){
+        return true;
+    } else {
+        return false;
+    }
 }
