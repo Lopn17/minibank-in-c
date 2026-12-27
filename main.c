@@ -10,7 +10,6 @@ float withdrawFunction(float balance);
 void greet(float balance);
 void clearScreen(void);
 void alertFunc(int alertID, float balanceDiff);
-void transactionHistory(int countHistory, char history[]);
 void searchAccount(char accountId[]);
 void clearInputBuffer(void);
 int getIntInput(const char *prompt);
@@ -33,6 +32,7 @@ bool verifyPin(const Account *user);
 void addHistory(Account *user, const char *action, float amount);
 void handleDeposit(Account *user, int *alert);
 void handleWithdraw(Account *user, int *alert);
+void transactionHistory(const Account *user);
 
 int main() {
 
@@ -110,33 +110,18 @@ int main() {
                 oldBalance = user->balance;
                 handleDeposit(user, &alert);
                 balanceDiff = user->balance - oldBalance;
-                if (alert == 0){
-                    alert = 1;
-                }
-                break;
+                if (alert == 0){alert = 1;} // alert
+            break;
                 
-                case 2: // Withdraw
+            case 2: // Withdraw
                 oldBalance = user->balance;
                 handleWithdraw(user, &alert);
                 balanceDiff = oldBalance - user->balance;
-                if (alert == 0){
-                    alert = 2;
-                }
-                
+                if (alert == 0){alert = 2;} // alert
             break;
     
             case 3: // transaction history
-                clearScreen();
-                printf("=== Transaction History ===\n");
-                if (user->countHistory == 0){
-                    printf("No transactions yet.\n");
-                } else{
-                    for (int i = 0; i < user->countHistory; i++){
-                        printf("%d. %s\n", i+1, user->history[i]);
-                    }
-                }
-                printf("\nPress Enter to return to menu...");
-                getchar(); // Wait for user to press Enter
+                transactionHistory(user);
             break;
 
             default:
@@ -172,20 +157,6 @@ void alertFunc(int alertID, float balanceDiff) {
     } else if (alertID == 4){ // General Canceled transaction
         printf("*Transaction cancelled!\n");
     }
-}
-
-void transactionHistory(int countHistory, char history[]) {
-    clearScreen();
-    printf("=== Transaction History ===\n");
-    if (countHistory == 0){
-        printf("No transactions yet.\n");
-    } else{
-        for (int i = 0; i < countHistory; i++){
-            printf("%d. %s\n", i+1, history[i]);
-        }
-    }
-    printf("\nPress Enter to return to menu...");
-    pauseScreen(); // Wait for user to press Enter
 }
 
 void clearScreen(void) {
@@ -352,4 +323,18 @@ void handleWithdraw(Account *user, int *alert) {
         pauseScreen();
         return; 
     }
+}
+
+void transactionHistory(const Account *user) {
+    clearScreen();
+    printf("=== Transaction History ===\n");
+    if (user->countHistory == 0){
+        printf("No transactions yet.\n");
+    } else{
+        for (int i = 0; i < user->countHistory; i++){
+            printf("%d. %s\n", i+1, user->history[i]);
+        }
+    }
+    printf("\nPress Enter to return to menu...");
+    pauseScreen(); // Wait for user to press Enter
 }
