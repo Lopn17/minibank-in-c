@@ -32,7 +32,7 @@ int loginUser(Account account[], int countAccounts, bool rememberMe);
 bool verifyPin(const Account *user);
 void addHistory(Account *user, const char *action, float amount);
 void handleDeposit(Account *user, int *alert);
-void handleWithdraw(Account *user);
+void handleWithdraw(Account *user, int *alert);
 
 int main() {
 
@@ -110,11 +110,19 @@ int main() {
                 oldBalance = user->balance;
                 handleDeposit(user, &alert);
                 balanceDiff = user->balance - oldBalance;
-                alert = 1;
-            break;
-            
-            case 2: // Withdraw
-                handleWithdraw(user);
+                if (alert == 0){
+                    alert = 1;
+                }
+                break;
+                
+                case 2: // Withdraw
+                oldBalance = user->balance;
+                handleWithdraw(user, &alert);
+                balanceDiff = oldBalance - user->balance;
+                if (alert == 0){
+                    alert = 2;
+                }
+                
             break;
     
             case 3: // transaction history
@@ -162,7 +170,7 @@ void alertFunc(int alertID, float balanceDiff) {
     } else if (alertID == 3){ // Wrong pin
         printf("*Wrong PIN! Transaction cancelled.\n");
     } else if (alertID == 4){ // General Canceled transaction
-        printf("Transaction cancelled!\n");
+        printf("*Transaction cancelled!\n");
     }
 }
 
@@ -291,6 +299,7 @@ void handleDeposit(Account *user, int *alert) {
     if (!verifyPin(user)) {
         printf("*Wrong PIN! Transaction cancelled.\n");
         pauseScreen();
+        *alert = 3;
         return;
     }
 
@@ -317,10 +326,11 @@ void handleDeposit(Account *user, int *alert) {
     }
 }
 
-void handleWithdraw(Account *user) {
+void handleWithdraw(Account *user, int *alert) {
     if (!verifyPin(user)){
         printf("*Wrong PIN! Transaction cancelled.\n");
         pauseScreen();
+        *alert = 3;
         return;
     }
     printf("*Enter '-1' to cancel the transaction.\n");
@@ -328,6 +338,8 @@ void handleWithdraw(Account *user) {
         float amount = getFloatInput("Enter deposit amount: $");
         if (amount < 0){
             printf("*Transaction cancelled.");
+            pauseScreen();
+            *alert = 4;
             return;
         }
         if (amount == 0){
@@ -338,6 +350,6 @@ void handleWithdraw(Account *user) {
         addHistory(user, "Withdrawn $%.2f", amount);
         printf("Successfully Withdrawn $%.2f!\n", amount);
         pauseScreen();
-        return;    
+        return; 
     }
 }
