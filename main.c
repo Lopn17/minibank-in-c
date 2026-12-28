@@ -40,8 +40,8 @@ void handleDeposit(Account *user, int *alert);
 void handleWithdraw(Account *user, int *alert);
 void transactionHistory(const Account *user);
 bool isAccountIdValid(int index, char recipientID[], Account *user, Account accounts[], int countAccounts);
-void searchAccount(char accountId[]);
-void handleTransfer(Account *user, Account accounts[], int countAccounts); // add alert later
+int searchAccount(Account *user, Account accounts[], int countAccounts);
+void handleTransfer(Account *user, Account accounts[], int countAccounts, int *alert); // add alert later
 
 // ADMIN MENU
 void viewAllAccounts(Account *user);
@@ -134,6 +134,9 @@ int main() {
         
         if (isUser(user)){ // user switch menu start
             switch (choice) {
+                
+                // pointer alert (&alert), change the alert value without function return.
+
                 case 0: // Logout     
                     programOver = true;
                     break;
@@ -151,9 +154,12 @@ int main() {
                     balanceDiff = oldBalance - user->balance;
                     if (alert == 0){alert = 2;} // alert
                     break;
-                
-                case 3: // Transfer
-                    handleTransfer(user, accounts, countAccounts);
+                    
+                    case 3: // Transfer
+                    oldBalance = user->balance;
+                    handleTransfer(user, accounts, countAccounts, &alert);
+                    balanceDiff = oldBalance - user->balance;
+                    if (alert == 0){alert = 5;}
                     break;
                 
                 case 4: // transaction history
@@ -208,7 +214,10 @@ void alertFunc(int alertID, float balanceDiff) {
         printf("*Wrong PIN! Transaction cancelled.\n");
     } else if (alertID == 4){ // General Canceled transaction
         printf("*Transaction cancelled!\n");
+    } else if (alertID == 5){
+        printf("*Successfully Transfered $%.2f!\n",balanceDiff);
     }
+    
 }
 
 void clearScreen(void) {
@@ -370,11 +379,11 @@ void adminMenu(Account *user) {
 /* DISPLAY MENU END */
 
 /* USER MENU */
-void addHistory(Account *user, const char *action, float amount) {
-    if (user->countHistory < MAX_HISTORY) {
+void addHistory(Account *account, const char *action, float amount) {
+    if (account->countHistory < MAX_HISTORY) {
         // append into the transaction history array
-        snprintf(user->history[user->countHistory], MAX_LEN, action, amount);
-        user->countHistory++;
+        snprintf(account->history[account->countHistory], MAX_LEN, action, amount);
+        account->countHistory++;
     }
 }
 
@@ -396,7 +405,7 @@ void handleDeposit(Account *user, int *alert) {
             return;
         }
         
-        if (amount == 0){  // <--- 'if', NOT 'while'!
+        if (amount == 0){  // amount must be more than zero
             printf("*Deposit amount should be more than $0\n");
             continue;    // Now jumps back to the outer 'while (true)' and asks again
         }
@@ -418,14 +427,20 @@ void handleWithdraw(Account *user, int *alert) {
     }
     printf("*Enter '-1' to cancel the transaction.\n");
     while (true){
-        float amount = getFloatInput("Enter deposit amount: $");
-        if (amount < 0){
+        float amount = getFloatInput("Enter withdraw amount: $");
+        if (amount < 0){ // if user want to quit
             printf("*Transaction cancelled.");
             pauseScreen();
             *alert = 4;
             return;
         }
-        if (amount == 0){
+
+        if (amount > user->balance){ // balance must be sufficient
+            printf("*Insufficient balance!\n");
+            continue;
+        }
+
+        if (amount == 0){ // amount must be more than zero
             printf("*Withdraw amount should be more than $0\n");
             continue;
         }
@@ -452,10 +467,9 @@ void transactionHistory(const Account *user) {
 }
 
 bool isAccountIdValid(int index, char recipientID[], Account *user, Account accounts[], int countAccounts) {
-    if (strcmp(recipientID, accounts[index].accountId) == 0 && 
-        strcmp("admin", accounts[index].role) != 0 &&
-        strcmp(user->accountId, accounts[index].accountId) != 0 &&
-        !accounts[index].isBlocked)
+    if (strcmp(recipientID, accounts[index].accountId) == 0 && // check if the id exists in accounts array
+        strcmp("admin", accounts[index].role) != 0 &&          // check if recipient role is admin
+        !accounts[index].isBlocked)                            // check if the account is blocked
     {
         return true;
     } else {
@@ -463,14 +477,9 @@ bool isAccountIdValid(int index, char recipientID[], Account *user, Account acco
     }
 }
 
-void searchAccount(char accountId[]){
-    // ask recipient's name can be done with search account funct
-    printf("Build this Later");
-}
-
-void handleTransfer(Account *user, Account accounts[], int countAccounts){
+int searchAccount(Account *user, Account accounts[], int countAccounts){ // gonna return index,
     char recipientID[30] = "";
-
+    
     printf("Enter recipient ID: ");
     fgets(recipientID, sizeof(recipientID), stdin);
     recipientID[strcspn(recipientID, "\n")] = '\0';
@@ -479,15 +488,71 @@ void handleTransfer(Account *user, Account accounts[], int countAccounts){
     for (int i = 0; i < countAccounts; i++){
         // If id is valid
         if (isAccountIdValid(i, recipientID, user, accounts, countAccounts)){
-            printf("Recipient's ID found: %s", accounts[i].name);
-            pauseScreen();
-            return;
+            // check if it's user's own id
+            if (strcmp(user->accountId, accounts[i].accountId) == 0) {
+                printf("Can't transfer to your own account!");
+                pauseScreen();
+                return -1; // -1 means not found
+            }
+            return i;
         }
     }
 
     printf("Recipient's ID cant be found");
-    
     pauseScreen();
+    return -1; // -1 means not found
+}
+
+void handleTransfer(Account *user, Account accounts[], int countAccounts, int *alert){
+
+    char recipientAccountIndex = searchAccount(user, accounts, countAccounts);
+    if (recipientAccountIndex == -1){
+        *alert = 4;
+        return;
+    } 
+    // recipient's pointer
+    Account *recipient = &accounts[recipientAccountIndex];
+
+    printf("Recipient: %s", recipient->name);
+    pauseScreen();
+
+    printf("*Enter '-1' to cancel the transaction.\n");
+    while (true){
+        float tfAmount = getFloatInput("Enter transfer amount: $");
+        if (tfAmount < 0){ // if tf amount less than 0, or -1 or less. exit.
+            printf("*Transaction cancelled.");
+            pauseScreen();
+            *alert = 4;
+            return;
+        }
+        if (tfAmount > user->balance){ // balance must be sufficient
+            printf("*Insufficient balance!\n");
+            continue;
+        }
+        if (tfAmount == 0){
+            printf("*Transfer amount should be more than $0\n");
+            continue;
+        }
+
+        // later make 3 attempts if wrong pin.
+        // if (!verifyPin(user)){
+        //     printf("*Wrong PIN! Transaction cancelled.\n");
+        //     pauseScreen();
+        //     *alert = 3;
+        //     return;
+        // }
+
+        // transfer balance logic
+            // recipient account
+        recipient->balance += tfAmount; // increase recipient balance
+        // addHistory(user, "TR $%.2f", tfAmount); 
+            // user account
+        user->balance -= tfAmount; // reduce user balance
+        // addHistory(user, "Withdrawn $%.2f", tfAmount);
+        printf("Successfully Transfered $%.2f to %s!\n", tfAmount, recipient->name);
+        pauseScreen();
+        break; 
+    }
 }
 
 /* USER MENU END */
