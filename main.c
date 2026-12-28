@@ -6,15 +6,6 @@
 #define MAX_HISTORY 300
 #define MAX_LEN 50
 
-float withdrawFunction(float balance);
-void clearScreen(void);
-void alertFunc(int alertID, float balanceDiff);
-void searchAccount(char accountId[]);
-void clearInputBuffer(void);
-int getIntInput(const char *prompt);
-float getFloatInput(const char *prompt);
-void pauseScreen();
-
 typedef struct{
     char accountId[10];
     char name[30];
@@ -26,17 +17,35 @@ typedef struct{
     int countHistory;
 } Account;
 
+// misc.
+void searchAccount(char accountId[]);
+
+// GENERAL FUNCTION
+void alertFunc(int alertID, float balanceDiff);
+void clearScreen(void);
+void clearInputBuffer(void);
+int getIntInput(const char *prompt);
+float getFloatInput(const char *prompt);
+void pauseScreen();
 int loginUser(Account account[], int countAccounts, bool rememberMe);
 bool verifyPin(const Account *user);
+bool isAdmin(Account *user);
+bool isUser(Account *user);
+
+// DISPLAY MENU
+void displayMenu(Account *user);
+void userMenu(Account *user);
+void adminMenu(Account *user);
+
+// USER MENU
 void addHistory(Account *user, const char *action, float amount);
 void handleDeposit(Account *user, int *alert);
 void handleWithdraw(Account *user, int *alert);
 void transactionHistory(const Account *user);
-void displayMenu(Account *user);
-void userMenu(Account *user);
-void adminMenu(Account *user);
-bool isAdmin(Account *user);
-bool isUser(Account *user);
+
+
+// ADMIN MENU
+
 
 int main() {
 
@@ -59,6 +68,22 @@ int main() {
             .isBlocked = false
         },
         {
+            .accountId = "1002",
+            .name = "bobby",
+            .pin = "111000",
+            .role = "user",
+            .balance = 500.0f,
+            .isBlocked = false
+        },
+        {
+            .accountId = "1003",
+            .name = "donny",
+            .pin = "222333",
+            .role = "user",
+            .balance = 700.0f,
+            .isBlocked = true
+        },
+        {
             .accountId = "9001",
             .name = "admin",
             .pin = "654321",
@@ -74,9 +99,7 @@ int main() {
     Account *user = &accounts[currentAccountIndex]; // which user account logged in, 
     
     while (true){ // while true start
-
         clearScreen();
-        /* code */
         displayMenu(user);
         
         // invalid choice
@@ -163,19 +186,7 @@ int main() {
     return 0;
 }
 
-float withdrawFunction(float balance) {
-    float withdrawAmount = 0.0f;
-    while (true)
-    {
-        withdrawAmount = getFloatInput("Enter withdraw amount: $");     
-        
-        if (balance < withdrawAmount){
-            printf("*Balance insufficient!\n");
-        } else {
-            return balance - withdrawAmount;
-        }
-    }
-}
+/* GENERAL FUNCTION */
 
 void alertFunc(int alertID, float balanceDiff) {
     // alert
@@ -289,6 +300,50 @@ bool verifyPin(const Account *user){
     return false;
 }
 
+bool isAdmin(Account *user) {
+    if (strcmp("admin", user->role) == 0){
+        return true;
+    } else {
+        return false;
+    }
+}
+
+bool isUser(Account *user) {
+    if (strcmp("user", user->role) == 0){
+        return true;
+    } else {
+        return false;
+    }
+}
+/* GENERAL FUNCTION END */
+
+/* DISPLAY MENU*/
+void displayMenu(Account *user) {
+    isAdmin(user) ? adminMenu(user) : userMenu(user);  
+}
+
+void userMenu(Account *user) {
+    printf("*** Welcome to Minibank, %s! ***\n", user->name);
+    printf("Balance: $%.2f\n", user->balance);
+    printf("1. Deposit\n");
+    printf("2. Withdraw\n");
+    printf("3. Transfer [Unavailable]\n");
+    printf("4. View History\n");
+    printf("5. Change PIN [Unavailable]\n");
+    printf("0. Logout\n");
+}
+
+void adminMenu(Account *user) {
+    printf("### Minibank Admin Panel, Hello %s! ###\n", user->name);
+    printf("1. View All Accounts\n");
+    printf("2. Block Account\n");
+    printf("3. Unblock Account\n");
+    printf("0. Logout\n");
+}
+
+/* DISPLAY MENU END */
+
+/* USER MENU */
 void addHistory(Account *user, const char *action, float amount) {
     if (user->countHistory < MAX_HISTORY) {
         // append into the transaction history array
@@ -369,49 +424,8 @@ void transactionHistory(const Account *user) {
     printf("\nPress Enter to return to menu...");
     pauseScreen(); // Wait for user to press Enter
 }
+/* USER MENU END */
 
-void displayMenu(Account *user) {
-    if (isUser(user)){
-        userMenu(user);
-    } else if (isAdmin(user)){
-        adminMenu(user);
-    } else {
-        printf("\nError!\n");
-        return;
-    }
-}
+/* ADMIN MENU*/
 
-void userMenu(Account *user) {
-    printf("*** Welcome to Minibank, %s! ***\n", user->name);
-    printf("Balance: $%.2f\n", user->balance);
-    printf("1. Deposit\n");
-    printf("2. Withdraw\n");
-    printf("3. Transfer [Unavailable]\n");
-    printf("4. View History\n");
-    printf("5. Change PIN [Unavailable]\n");
-    printf("0. Logout\n");
-}
-
-void adminMenu(Account *user) {
-    printf("### Minibank Admin Panel, Hello %s! ###\n", user->name);
-    printf("1. View All Accounts\n");
-    printf("2. Block Account\n");
-    printf("3. Unblock Account\n");
-    printf("0. Logout\n");
-}
-
-bool isAdmin(Account *user) {
-    if (strcmp("admin", user->role) == 0){
-        return true;
-    } else {
-        return false;
-    }
-}
-
-bool isUser(Account *user) {
-    if (strcmp("user", user->role) == 0){
-        return true;
-    } else {
-        return false;
-    }
-}
+/* ADMIN MENU END*/
