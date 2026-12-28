@@ -17,9 +17,6 @@ typedef struct{
     int countHistory;
 } Account;
 
-// misc.
-void searchAccount(char accountId[]);
-
 // GENERAL FUNCTION
 void alertFunc(int alertID, float balanceDiff);
 void clearScreen(void);
@@ -42,10 +39,12 @@ void addHistory(Account *user, const char *action, float amount);
 void handleDeposit(Account *user, int *alert);
 void handleWithdraw(Account *user, int *alert);
 void transactionHistory(const Account *user);
-
+bool isAccountIdValid(int index, char recipientID[], Account *user, Account accounts[], int countAccounts);
+void searchAccount(char accountId[]);
+void handleTransfer(Account *user, Account accounts[], int countAccounts); // add alert later
 
 // ADMIN MENU
-
+void viewAllAccounts(Account *user);
 
 int main() {
 
@@ -56,7 +55,11 @@ int main() {
     int alert = 0;
     bool programOver = false;
     bool rememberMe = false;
-    int countAccounts = 2;
+    int countAccounts = 0;
+    
+    //  Omit MAX_ACCOUNTS (Only if you never add new accounts at runtime)
+    // so that we can use: int countAccounts = sizeof(accounts) / sizeof(accounts[0]); // Evaluates to 4
+    // not yet lol
 
     Account accounts[MAX_ACCOUNTS] = {
         {
@@ -93,6 +96,12 @@ int main() {
         }
     };
 
+    // account counter
+    while (countAccounts < MAX_ACCOUNTS && accounts[countAccounts].accountId[0] != '\0') // accountId[0] checks the very first character of the accountId string
+    {
+        countAccounts++; //count the amount of accounts
+    }
+
     // login logic
     int currentAccountIndex = loginUser(accounts, countAccounts, rememberMe);
 
@@ -127,14 +136,14 @@ int main() {
             switch (choice) {
                 case 0: // Logout     
                     programOver = true;
-                break;
+                    break;
                 
                 case 1: // deposit
                     oldBalance = user->balance;
                     handleDeposit(user, &alert);
                     balanceDiff = user->balance - oldBalance;
                     if (alert == 0){alert = 1;} // alert
-                break;
+                    break;
                     
                 case 2: // Withdraw
                     oldBalance = user->balance;
@@ -142,14 +151,18 @@ int main() {
                     balanceDiff = oldBalance - user->balance;
                     if (alert == 0){alert = 2;} // alert
                     break;
-                    
+                
+                case 3: // Transfer
+                    handleTransfer(user, accounts, countAccounts);
+                    break;
+                
                 case 4: // transaction history
                     transactionHistory(user);
-                break;
+                    break;
 
                 default:
-                invalidChoice = true;
-                break;
+                    invalidChoice = true;
+                    break;
             }
         } // user switch menu end
 
@@ -160,28 +173,25 @@ int main() {
             break;
 
             case 1:
-                printf("View All Accounts...\n");
-                pauseScreen();
-                break;
-                
-                case 2:
-                printf("Block Account...\n");
-                pauseScreen();
-                break;
-                
-                case 3:
-                printf("Unblock Account...\n");
-                pauseScreen();
+            printf("View All Accounts...\n");
+            pauseScreen();
             break;
-
             
+            case 2:
+            printf("Block Account...\n");
+            pauseScreen();
+            break;
+            
+            case 3:
+            printf("Unblock Account...\n");
+            pauseScreen();
+            break;
+   
             default:
                 invalidChoice = true;
             break;
             }
         }
-        
-
     } // while true end
     return 0;
 }
@@ -245,12 +255,14 @@ void pauseScreen() {
 
 int loginUser(Account accounts[], int countAccounts, bool rememberMe) {
     bool hasError = false;
+    bool isAccountBlocked = false;
     bool isLogin = false;
 
     char accId[30] = "";
     char accPin [30] = "";
 
     do{
+        // remember me
         if (rememberMe){
             return 0; // immediately logged in to account with index 0
         }
@@ -258,10 +270,17 @@ int loginUser(Account accounts[], int countAccounts, bool rememberMe) {
         clearScreen();
         printf("Hello Welcome\n");
 
+        // error check
         if (hasError){
             printf("*Invalid ID or PIN! Please try again.\n");
+            hasError = false;
         }
 
+        if (isAccountBlocked){
+            printf("*Account is blocked! Please contact an admin.\n");
+            isAccountBlocked = false;
+        }
+        
         printf("Account ID: ");
         fgets(accId, sizeof(accId), stdin);
         accId[strcspn(accId, "\n")] = '\0'; 
@@ -273,12 +292,19 @@ int loginUser(Account accounts[], int countAccounts, bool rememberMe) {
         // Search through all accounts
         for (int i = 0; i < countAccounts; i++){
             if (strcmp(accId, accounts[i].accountId) == 0 && strcmp(accPin, accounts[i].pin) == 0){
+
+                // check if the account is blocked
+                if (accounts[i].isBlocked){
+                    isAccountBlocked = true;
+                    break;
+                }
+
                 isLogin = true;
                 return i; // Save which user logged in
             }
         }
         
-        if (!isLogin){
+        if (!isLogin && !isAccountBlocked){
             hasError = true;
         }
 
@@ -424,8 +450,53 @@ void transactionHistory(const Account *user) {
     printf("\nPress Enter to return to menu...");
     pauseScreen(); // Wait for user to press Enter
 }
+
+bool isAccountIdValid(int index, char recipientID[], Account *user, Account accounts[], int countAccounts) {
+    if (strcmp(recipientID, accounts[index].accountId) == 0 && 
+        strcmp("admin", accounts[index].role) != 0 &&
+        strcmp(user->accountId, accounts[index].accountId) != 0 &&
+        !accounts[index].isBlocked)
+    {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+void searchAccount(char accountId[]){
+    // ask recipient's name can be done with search account funct
+    printf("Build this Later");
+}
+
+void handleTransfer(Account *user, Account accounts[], int countAccounts){
+    char recipientID[30] = "";
+
+    printf("Enter recipient ID: ");
+    fgets(recipientID, sizeof(recipientID), stdin);
+    recipientID[strcspn(recipientID, "\n")] = '\0';
+
+    // search through all accounts
+    for (int i = 0; i < countAccounts; i++){
+        // If id is valid
+        if (isAccountIdValid(i, recipientID, user, accounts, countAccounts)){
+            printf("Recipient's ID found: %s", accounts[i].name);
+            pauseScreen();
+            return;
+        }
+    }
+
+    printf("Recipient's ID cant be found");
+    
+    pauseScreen();
+}
+
 /* USER MENU END */
 
 /* ADMIN MENU*/
+void viewAllAccounts(Account *user) {
+    clearScreen();
+    printf("=== All Accounts ===\n");
+    // work on this later
+}
 
 /* ADMIN MENU END*/
